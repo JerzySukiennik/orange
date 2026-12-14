@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#efece5">
+<title>Valencia · Pomarańcza</title>
+<meta name="description" content="Obierz pomarańczę w 3D. Pociągnij za skórkę, zdejmij białe włókna i podziel owoc na cząstki.">
+<meta property="og:title" content="Orange · Gzowo Labs">
+<meta property="og:description" content="Potocz pomarańczę po drewnianej tacy i obierz ją kawałek po kawałku.">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/rapier.js">
+<link rel="preload" as="fetch" href="vendor/rapier.wasm" type="application/wasm" crossorigin>
+<link rel="preload" href="assets/zest.png" as="image" crossorigin>
+<link rel="preload" href="assets/grain.png" as="image" crossorigin>
+<link rel="preload" href="assets/vesicles.png" as="image" crossorigin>
+<link rel="icon" href="assets/fruit.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+ <canvas id="scene" aria-label="Pomarańcza w 3D. Przeciągnij skórkę, żeby ją obrać. Przesuń po tacy, żeby potoczyć owoc."></canvas>
+ <svg id="gesture" aria-hidden="true"><line/><circle r="3"/></svg>
+ <div id="loader" role="status"><div class="loader-icon"></div><span>Przygotowuję pomarańczę…</span><button hidden id="retry" onclick="location.reload()">Spróbuj ponownie</button></div>
+ <header class="controls">
+  <button type="button" class="brand" data-open="varieties" aria-expanded="false" aria-label="Zmień odmianę pomarańczy">
+   <span class="emblem"></span><span id="variety">Valencia</span><i data-icon="down"></i>
+  </button>
+  <div class="actions">
+   <button id="undo" class="round" data-icon="undo" data-tip="Cofnij" aria-label="Cofnij" disabled></button>
+   <button id="sound" class="round" data-icon="sound" data-tip="Wycisz" aria-label="Wycisz" aria-pressed="true"></button>
+   <button id="reset" class="round" data-icon="reset" data-tip="Nowy owoc" aria-label="Nowy owoc"></button>
+   <button id="more" class="round" data-icon="more" data-tip="Opcje" data-open="settings" aria-label="Opcje" aria-expanded="false"></button>
+  </div>
+ </header>
+ <section class="pop left" id="varieties" aria-label="Odmiany" hidden>
+  <h2>Odmiana</h2>
+  <div id="variety-list"></div>
+ </section>
+ <section class="pop right" id="settings" aria-label="Opcje" hidden>
+  <h2>Światło</h2>
+  <div class="choices" id="lights">
+   <button data-light="0" aria-pressed="true"><i data-icon="sun"></i>Słońce</button>
+   <button data-light="1"><i data-icon="cloud"></i>Studio</button>
+   <button data-light="2"><i data-icon="moon"></i>Wieczór</button>
+  </div>
+  <div class="menu">
+   <button id="add"><i data-icon="plus"></i>Weź z miski <kbd>A</kbd></button>
+   <button id="throw"><i data-icon="throw"></i>Podrzuć owoc <kbd>Spacja</kbd></button>
+   <button id="overview"><i data-icon="full"></i><span>Pokaż tacę</span> <kbd>Q</kbd></button>
+   <button id="sweep"><i data-icon="broom"></i>Posprzątaj blat</button>
+   <button id="birds"><i data-icon="sound"></i>Odgłosy ogrodu <span class="switch"></span></button>
+   <button id="hints"><i data-icon="help"></i>Wskazówki <span class="switch"></span></button>
+   <button id="full"><i data-icon="full"></i>Pełny ekran</button>
+   <button id="manual"><i data-icon="hand"></i>Jak się bawić</button>
+  </div>
+ </section>
+ <section class="pop right" id="help" aria-label="Jak się bawić" hidden>
+  <button class="back" data-open="settings"><i data-icon="back"></i>Opcje</button>
+  <h2>Jak się bawić</h2>
+  <ul>
+   <li><b>Obieranie</b> Pociągnij skórkę w dowolną stronę. Im dalej przeciągniesz, tym większy kawałek oderwiesz.</li>
+   <li><b>Toczenie</b> Przesuń po tacy, użyj prawego przycisku myszy albo strzałek. Szybki ruch nada owocowi rozpęd.</li>
+   <li><b>Podnoszenie</b> W trybie „Tocz” przytrzymaj owoc w miejscu, aż się uniesie. Przesuń i puść, aby nim rzucić.</li>
+   <li><b>Miska</b> Dotknij miski w tle, aby dołożyć owoc. Na tacy mieszczą się trzy pomarańcze.</li>
+   <li><b>Cząstki</b> Po obraniu wyciągaj je pojedynczo. Możesz je ścisnąć, podrzucić albo zjeść. Przytrzymaj cząstkę na obranym owocu, a potem pociągnij, żeby zdjąć pojedyncze białe włókno.</li>
+   <li><b>Cięcie</b> Przeciągnij przez środek owocu. Każdą połówkę możesz obrać osobno.</li>
+   <li><b>Detale</b> Odklej naklejkę, zerwij liść. Rzuć luźnym kawałkiem. Zbliżysz widok dwoma palcami lub kółkiem myszy.</li>
+  </ul>
+  <p class="keys">1–6 wybiera narzędzie · R daje nowy owoc · Z cofa ruch · H ukrywa przyciski</p>
+ </section>
+ <div id="cue" class="controls"><div id="hint" role="status" aria-live="polite"></div><button id="find" hidden><i data-icon="rotate"></i>Potocz do skórki</button></div>
+ <footer class="controls">
+  <div class="zoom">
+   <button id="minus" data-icon="minus" aria-label="Oddal"></button><button id="zoom" aria-label="Przywróć zbliżenie">1×</button><button id="plus" data-icon="plus" aria-label="Przybliż"></button>
+  </div>
+  <div id="tools" role="toolbar" aria-label="Narzędzia">
+   <span id="selected"></span>
+   <button data-tool="peel" aria-pressed="true"><i data-icon="peel"></i><span>Obierz</span></button>
+   <button data-tool="rotate" aria-pressed="false"><i data-icon="rotate"></i><span>Tocz</span></button>
+   <button data-tool="press" aria-pressed="false"><i data-icon="press"></i><span>Ściśnij</span></button>
+   <button data-tool="cut" aria-pressed="false"><i data-icon="cut"></i><span>Przetnij</span></button>
+   <button data-tool="mist" aria-pressed="false"><i data-icon="mist"></i><span>Spryskaj</span></button>
+   <button data-tool="eat" aria-pressed="false"><i data-icon="eat"></i><span>Zjedz</span></button>
+  </div>
+  <button id="clean" class="round" data-icon="broom" data-tip="Posprzątaj blat" aria-label="Posprzątaj blat" hidden></button>
+ </footer>
+ <button id="return" class="round" aria-label="Pokaż przyciski" data-icon="more" hidden></button>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
